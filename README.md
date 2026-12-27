@@ -12,16 +12,28 @@
 
 安装 Orbit 后打开 **工作台 → 插件管理**。内置插件随 Orbit 编译发布，无需单独下载本仓库。第三方服务和可执行程序需另行准备。
 
-- **已有服务** · 点插件名称，选择「接入已有服务」，填写地址和所需凭据，点「保存并检查」。Mihomo 和 SmartClash 从「打开控制台」进入。
+- **已有服务** · 点插件名称，选择「接入已有服务」，填写地址和所需凭据，点「保存并检查」。Tailscale、Mihomo 和 SmartClash 从「打开控制台」进入。
 - **本机托管** · 安装工具后点「检测」，选择「添加到本机」，核对端口并登记。新实例初始为停止状态。启动后可查看日志、接入接口或设置「随 Orbit 启动」。Tailscale 共享需单独开启。
 - **账号与外观** · 在「设置 → 插件设置」管理连接和凭据。停止托管实例后，可修改 File Browser 和 ntfy 的[账号与权限](https://github.com/TudouXiang/Orbit/blob/main/docs/plugin-accounts.md)。从 Orbit 打开的本机 HTTP 工具可按插件选择是否跟随 Orbit 外观。
 
 **停用插件会保留连接，暂停相关检查和动作。** 要结束正在运行的外部程序，请到「我的服务」找到对应端口。只有已关联启停方式的实例才能在这里停止。
 
+## Tailscale 控制台
+
+在「工作台 → Tailscale」或「Tailscale → 管理网络」查看本机连接、复制地址、切换出口节点和管理局域网访问。选择「不使用出口节点」可恢复原来的上网路径。通过 Tailscale 远程管理时，面板会阻止断开本机连接或开启入站屏蔽。[配置和权限](https://github.com/TudouXiang/Orbit/blob/main/docs/tailscale.md)
+
+<details>
+<summary>查看出口节点、网络设置与同网设备（演示数据）</summary>
+
+![Tailscale 控制台，展示当前出口、离线节点、局域网访问、直连和中继状态](docs/images/tailnet.png)
+
+</details>
+
 ## 插件目录
 
 | 用途 | 在 Orbit 里能做什么 |
 | --- | --- |
+| 设备互联 | Tailscale 查看同网设备、管理连接和出口、设置 DNS 和子网路由。原有端口共享可独立使用。 |
 | 代理与分流 | [Mihomo](https://github.com/TudouXiang/Orbit/blob/main/docs/mihomo.md) 连接已运行的内核，切换节点、查看流量、调整运行参数。[SmartClash](https://github.com/TudouXiang/Orbit/blob/main/docs/smartclash.md) 跨订阅分组，按优先级和延迟回退，可与同机同一数据目录的独立客户端共享状态。 |
 | 主机与服务 | Gatus 汇总服务检查结果，Beszel 查看主机在线情况，Healthchecks 读取任务心跳，VictoriaLogs 统计最近 15 分钟的错误日志。 |
 | 网络质量 | AdGuard Home 查看 DNS 防护状态，Speedtest Tracker 读取最近一次测速，SmokePing 打开历史图表，LibreSpeed 打开手动测速页。 |

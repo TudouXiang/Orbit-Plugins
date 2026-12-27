@@ -40,15 +40,27 @@ def test(browser, base, auth, config, tools):
     p.wait_for_selector('.hostname')
     assert not p.evaluate("performance.getEntriesByType('resource').some(x=>x.name.includes('/plugins.js'))")
     p.click('nav [href="#integrations"]')
-    p.click('#desk-bar [href="#plugins"]')
-    expect(p.locator('.pl-row')).to_have_count(11)
+    with p.expect_response(lambda r: urlsplit(r.url).path == '/api/plugins') as response:
+        p.click('#desk-bar [href="#plugins"]')
+    inventory = response.value.json()['plugins']
+
+    def check_inventory(plugins):
+        ids = [plugin['id'] for plugin in plugins]
+        rows = p.locator('.pl-row')
+        expect(rows).to_have_count(len(ids))
+        assert sorted(rows.evaluate_all('items => items.map(item => item.dataset.plugin)')) == sorted(ids)
+
+    recommended = [item for item in inventory if item['recommended']]
+    assert {'tailnet', 'mihomo', 'smartclash', 'ntfy'} <= {item['id'] for item in recommended}
+    check_inventory(recommended)
+    expect(p.locator('[data-plugin=tailnet] [data-pl=network]')).to_be_visible()
     for width in (1350,990,781,640,420,360,320):
         p.set_viewport_size(dict(width=width,height=900))
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
         if width in (1350,360) and os.getenv('BB_THREAD_STORAGE'):
             p.screenshot(path=Path(os.environ['BB_THREAD_STORAGE'])/f'plugins-{width}.png')
     p.click('[data-scope=all]')
-    expect(p.locator('.pl-row')).to_have_count(29)
+    check_inventory(inventory)
     p.click('[data-plugin=ntfy] [role=switch]')
     p.click('dialog [type=submit]')
     p.click('[data-scope=off]')
