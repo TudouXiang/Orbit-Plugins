@@ -12,6 +12,7 @@
     "deploy/ollama/install.py": "7555f1e5c0972464fe1dbb4377d93f4afe30082f750c555c45ddbe438efcd939",
     "deploy/ollama/test_install.py": "13f8d9d209a522ffefb7f635f737b6e7c74e18ece3b4defe4f453637865de49a",
     "examples/ollama.json": "6ca49cec78722b4239cc96c15ea722f0b0524371b068aa59ee119ac834fe5d5c",
+    "mihomo.go": "574aaf8c520e7e322f34124e8970c8e7e41124827572e410497caf721017f776",
     "mihomo_api_test.go": "3e70f5eb1f921ca8b12baa9093127d0aaad27cfb26d71d8dcd9b12cfa44842a7",
     "mihomo_config.go": "d28f36cf62a21cea1d8da81a72e9bf9310951e9483c20a7e091ea46f4f0811de",
     "mihomo_config_test.go": "ea0f4c069fa3e701860d8305c1f60eb656e116e58dfdc58b3bdf40284be9dd2f",
