@@ -36,7 +36,7 @@ python -B .\deploy\ollama\install.py --archive "$archive" --sha256 "$digest"
 python3 -B ./deploy/ollama/install.py --archive "$archive" --sha256 "$digest"
 ```
 
-如果 `tools/bin/ai` 已存在，即使为空，安装器也会退出。升级时请先停止由 Orbit 托管的旧实例，保留旧版本和数据备份，再按 [本机工具维护说明](../../TOOLS_RUNTIME.md) 使用独立目录登记新版。
+如果 `tools/bin/ai` 已存在，即使为空，安装器也会退出。升级时请先停止由 Orbit 托管的旧实例，保留旧版本和数据备份，再按 [本机工具维护说明](https://github.com/TudouXiang/Orbit/blob/main/docs/tools-runtime.md) 使用独立目录登记新版。
 
 ## 连接到故障诊断
 

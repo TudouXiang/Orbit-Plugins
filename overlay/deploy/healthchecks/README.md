@@ -53,7 +53,7 @@ ssh -N -L 127.0.0.1:18083:127.0.0.1:18083 用户名@开发板地址
 - 在 Healthchecks 的项目设置生成**只读 API 密钥**。在主力电脑的 Orbit 中启用 Healthchecks 插件，接入工具地址填写上面的 HTTPS 根地址。不要追加 `/api/v3/checks/`。填入只读密钥并检查，应该能看到该项目中的检查数量。[官方 API 权限说明](https://healthchecks.io/docs/api/)
 - 从 Healthchecks 的单项检查详情复制形如 `https://board.example.ts.net:18083/ping/<UUID>` 的完整地址。在主力电脑的 Orbit「自动化」中添加 Healthchecks 心跳任务，粘贴该地址。使用 UUID 地址，避免填成项目密钥或检查页面的链接。将它视作密钥，不要放在任务名、截图或命令行中。
 - 例如在 Orbit 中每 5 分钟上报一次，在 Healthchecks 中也设为 5 分钟周期并给出 5 分钟宽限期。先手动执行一次，到 Healthchecks 确认收到心跳，再开启定时执行。为通知测试另建一项检查，暂停测试心跳并等到超时，验证告警和恢复。主力电脑计划休眠时请相应暂停检查，避免意外提醒。
-- Orbit 的心跳证明该任务按时执行，其他备份或脚本是否成功仍应分别核实。更多任务说明见 [Orbit 自动化](../../JOBS.md)。
+- Orbit 的心跳证明该任务按时执行，其他备份或脚本是否成功仍应分别核实。更多任务说明见 [Orbit 自动化](https://github.com/TudouXiang/Orbit/blob/main/docs/jobs.md)。
 
 ## 维护
 
