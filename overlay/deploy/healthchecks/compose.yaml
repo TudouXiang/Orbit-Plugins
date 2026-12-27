@@ -1,0 +1,46 @@
+name: orbit-healthchecks
+
+services:
+  web:
+    image: healthchecks/healthchecks:v5.1@sha256:b9bbb91f605a57715808cb0c356e7e426727cd0223cc4138d1d2ef07b073f09b
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18083:8000"
+    command: ["python", "-B", "/opt/orbit-bootstrap.py"]
+    environment:
+      SITE_ROOT: "${HC_SITE_ROOT:-http://127.0.0.1:18083}"
+      DB_NAME: /data/hc.sqlite
+      SECRET_KEY_FILE: /data/secret-key
+      DEBUG: "False"
+      REGISTRATION_OPEN: "False"
+      SHELL_ENABLED: "False"
+      INTEGRATIONS_ALLOW_PRIVATE_IPS: "False"
+      GUNICORN_WORKERS: "2"
+      GUNICORN_DISABLE_LOGGING: "1"
+      PING_BODY_LIMIT: "0"
+    volumes:
+      - data:/data
+      - type: bind
+        source: ./bootstrap.py
+        target: /opt/orbit-bootstrap.py
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./local_settings.py
+        target: /opt/healthchecks/hc/local_settings.py
+        read_only: true
+        bind:
+          create_host_path: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  data:

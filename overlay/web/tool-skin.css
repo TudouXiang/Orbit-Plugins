@@ -1,0 +1,688 @@
+/* Orbit carries only color, typography and surface treatment into the tool.
+   Keep the application's own layout, icon font, status colors and controls. */
+:root[data-orbit-tool] {
+  --os-bg: var(--orbit-bg, #10111b);
+  --os-paper: var(--orbit-surface, #191b25);
+  --os-fg: var(--orbit-fg, #f6f6fc);
+  --os-muted: var(--orbit-muted, #a6abc1);
+  --os-accent: var(--orbit-accent, #a793ff);
+  --os-line: var(--orbit-line, #ffffff19);
+  --os-radius: var(--orbit-radius, 14px);
+  --os-control: min(10px, var(--os-radius));
+  --os-font: var(--orbit-font, 'Inter', 'Segoe UI', 'Microsoft YaHei UI', sans-serif);
+  --os-key: #10111b;
+  --os-warn: #ffca8e;
+  --os-good: #63ddaf;
+  --os-bad: #ff9eaa;
+  --os-edge: color-mix(in srgb, var(--os-fg) 18%, transparent);
+  --os-hover: color-mix(in srgb, var(--os-accent) 9%, var(--os-paper));
+  --os-choice: color-mix(in srgb, var(--os-accent) 16%, var(--os-paper));
+  --os-mark: color-mix(in srgb, var(--os-accent) 27%, transparent);
+  --os-stripe: color-mix(in srgb, var(--os-fg) 3%, transparent);
+  --os-input: color-mix(in srgb, var(--os-paper) 28%, var(--os-bg));
+  --os-tint: color-mix(in srgb, var(--os-accent) 11%, transparent);
+  --os-sky:
+    radial-gradient(85vw 52vh at 12% -9vh, var(--os-tint), transparent 90%),
+    radial-gradient(65vw 50vh at 104% 5vh, var(--os-stripe), transparent 82%);
+  --os-shine: linear-gradient(135deg, #ffffff08, transparent 60%);
+  --os-lift: inset 0 1px #ffffff13, 0 5px 22px -11px #07081a4d;
+  --os-bar: color-mix(in srgb, var(--os-paper) 94%, transparent);
+  --os-blur: blur(12px) saturate(125%);
+  --os-panel: var(--os-paper);
+  --os-primary: linear-gradient(120deg, #ffffff21, transparent 54%, #0000000d), var(--os-accent);
+  --os-press: inset 0 1px #ffffff38, 0 4px 15px -4px var(--os-mark);
+  background-color: var(--os-bg) !important;
+  color: var(--os-fg) !important;
+  color-scheme: dark !important;
+  accent-color: var(--os-accent);
+  scrollbar-color: var(--os-edge) transparent;
+}
+:root[data-orbit-tool][data-orbit-mode='light'] {
+  color-scheme: light !important;
+  --os-key: #fff;
+  --os-warn: #925814;
+  --os-good: #106d51;
+  --os-bad: #b42341;
+  --os-lift: inset 0 1px #ffffffad, 0 5px 22px -11px #2330512b;
+  --os-input: color-mix(in srgb, var(--os-paper) 82%, var(--os-bg));
+}
+:root[data-orbit-tool][data-orbit-surface='glass'] {
+  --os-panel: color-mix(in srgb, var(--os-paper) 84%, transparent);
+  --os-bar: color-mix(in srgb, var(--os-paper) 80%, transparent);
+  --os-shine: linear-gradient(133deg, #ffffff12, transparent 47%, #ffffff06);
+  --os-lift: inset 0 1px #ffffff22, inset 1px 0 #ffffff0d, 0 7px 24px -12px #07081a52;
+  --os-blur: blur(20px) saturate(140%);
+}
+:root[data-orbit-tool] body {
+  background-color: var(--os-bg) !important;
+  color: var(--os-fg) !important;
+  font-family: var(--os-font) !important;
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-orbit-tool] ::selection {
+  color: var(--os-fg);
+  background-color: color-mix(in srgb, var(--os-accent) 31%, var(--os-bg));
+}
+:root[data-orbit-tool] :is(a, button, [role='button'], [role='tab']):focus-visible {
+  outline: 2px solid var(--os-accent) !important;
+  outline-offset: 2px;
+}
+:root[data-orbit-tool] :where(button, a, input[type='submit']) {
+  -webkit-tap-highlight-color: var(--os-tint);
+}
+:root[data-orbit-tool] :where(
+  input:not([type]), input[type='email'], input[type='text'], input[type='password'],
+  input[type='search'], input[type='number'], input[type='url'], select, textarea
+):not([role='combobox']):not(.MuiInputBase-input):not(.ace_text-input):not(.inputarea) {
+  background-color: var(--os-input) !important;
+  color: var(--os-fg) !important;
+  border-color: var(--os-edge);
+  border-radius: var(--os-control);
+  caret-color: var(--os-accent);
+}
+:root[data-orbit-tool] :is(input, textarea)::placeholder {
+  color: var(--os-muted);
+}
+:root[data-orbit-tool] :is(input, select, textarea):focus-visible:not(.MuiInputBase-input):not([aria-invalid='true']) {
+  border-color: var(--os-accent) !important;
+  outline: 2px solid var(--os-mark);
+  outline-offset: 1px;
+}
+:root[data-orbit-tool] :is(:where(button, input).btn-primary, .button.primary, button.bg-primary, .button--primary) {
+  background: var(--os-primary) !important;
+  color: var(--os-key) !important;
+  border-color: transparent !important;
+  box-shadow: var(--os-press);
+  border-radius: var(--os-control);
+}
+:root[data-orbit-tool] :where(dialog, .modal-content, [role='dialog'], [role='menu'], .dropdown-menu, .popover) {
+  background-color: var(--os-paper);
+  border-color: var(--os-line);
+  border-radius: var(--os-radius);
+  color: var(--os-fg);
+  box-shadow: var(--os-lift);
+}
+:root[data-orbit-tool] dialog::backdrop {
+  background-color: #070b1b70;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+:root[data-orbit-tool] :is(.text-muted, .text-muted-foreground, .help-block, .text-secondary) {
+  color: var(--os-muted) !important;
+}
+:root[data-orbit-tool] :is(.card, .panel-default, .bg-card, .bg-popover, .list-group-item:not(.active)) {
+  background-color: var(--os-paper);
+  border-color: var(--os-line);
+  color: var(--os-fg);
+}
+:root[data-orbit-tool] :is(.card, .panel-default, .bg-card.rounded-lg) {
+  border-radius: var(--os-radius);
+  box-shadow: var(--os-lift);
+}
+:root[data-orbit-tool] :is(.dropdown-menu, .nav-tabs) > li > a,
+:root[data-orbit-tool] :is(.navbar-brand, .navbar-text, .navbar-nav > li > a, .dropdown-item, .btn-link) {
+  color: var(--os-fg);
+}
+:root[data-orbit-tool] :is(.navbar-nav, .nav-tabs, .dropdown-menu) > li > a:is(:hover, :focus),
+:root[data-orbit-tool] :is(.nav-tabs > li.active > a, .dropdown-item:hover, .nav-link.active) {
+  color: var(--os-accent);
+  background: var(--os-hover);
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool] :is(hr, fieldset, .modal-header, .modal-footer, .card-header, .card-footer, .nav-tabs) {
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool] :where(table) :is(th, td) {
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool] :is(.table-striped > tbody > tr:nth-of-type(odd), .table-striped > tr:nth-of-type(odd)) {
+  background-color: var(--os-stripe);
+}
+:root[data-orbit-tool] .table-hover > tbody > tr:hover {
+  background-color: var(--os-hover);
+}
+:root[data-orbit-tool] :is(.badge-primary, .label-primary, .text-primary, .link-primary) {
+  color: var(--os-accent) !important;
+}
+:root[data-orbit-tool] :is(.badge-primary, .label-primary) {
+  background-color: var(--os-choice);
+}
+:root[data-orbit-tool] :is(.btn-default, .btn-light, button.secondary, .btn-secondary, button.bg-background) {
+  background-color: var(--os-paper);
+  color: var(--os-fg);
+  border-color: var(--os-edge);
+  border-radius: var(--os-control);
+}
+:root[data-orbit-tool] :is(.btn-default, .btn-light, button.secondary, .btn-secondary, button.bg-background):hover {
+  background-color: var(--os-hover);
+  color: var(--os-accent);
+}
+:root[data-orbit-tool] :is(.navbar, .MuiAppBar-root),
+:root[data-orbit-tool]:is([data-orbit-tool='gatus'],[data-orbit-tool='ntfy'],[data-orbit-tool='olivetin'],[data-orbit-tool='filebrowser'],[data-orbit-tool='backrest']) header {
+  color: var(--os-fg) !important;
+  background: var(--os-shine), var(--os-bar) !important;
+  box-shadow: inset 0 -1px var(--os-line), var(--os-lift) !important;
+  -webkit-backdrop-filter: var(--os-blur);
+  backdrop-filter: var(--os-blur);
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool]:is([data-orbit-tool='gatus'],[data-orbit-tool='ntfy'],[data-orbit-tool='olivetin'],[data-orbit-tool='filebrowser'],[data-orbit-tool='backrest'],[data-orbit-tool='beszel'],[data-orbit-tool='syncthing']) body {
+  background-image: var(--os-sky);
+  background-repeat: no-repeat;
+  min-height: 100vh;
+}
+
+/* ntfy uses MUI. Component slots stay stable when generated class names change. */
+:root[data-orbit-tool='ntfy'] main#main {
+  background: var(--os-sky), var(--os-bg);
+}
+:root[data-orbit-tool='ntfy'] .MuiAppBar-root .MuiToolbar-root {
+  background: transparent;
+}
+:root[data-orbit-tool='ntfy'] .MuiContainer-root {
+  color: var(--os-fg);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiIconButton-root, .MuiCheckbox-root):not(.Mui-checked, .MuiIconButton-colorInherit, .MuiIconButton-colorPrimary, .MuiIconButton-colorError),
+:root[data-orbit-tool='ntfy'] .MuiContainer-root .MuiBox-root {
+  color: var(--os-muted);
+}
+:root[data-orbit-tool='ntfy'] .MuiSwitch-track {
+  background-color: var(--os-muted);
+}
+:root[data-orbit-tool='ntfy'] .MuiButton-root.Mui-disabled {
+  color: var(--os-muted);
+  background: var(--os-hover);
+  box-shadow: none;
+}
+:root[data-orbit-tool='ntfy'] .MuiContainer-root .MuiTypography-h5 img {
+  filter: drop-shadow(0 4px 14px var(--os-mark));
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiTypography-root, .MuiButton-root, .MuiInputBase-root, .MuiMenuItem-root, .MuiFormLabel-root) {
+  font-family: var(--os-font);
+}
+:root[data-orbit-tool='ntfy'] .MuiPaper-root:not(.MuiAlert-root, .MuiAppBar-root) {
+  color: var(--os-fg);
+  background: var(--os-shine), var(--os-paper);
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiPaper-rounded, .MuiDialog-paper) {
+  border-radius: var(--os-radius);
+  box-shadow: var(--os-lift);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiListItemButton-root, .MuiMenuItem-root):hover {
+  background-color: var(--os-hover);
+}
+:root[data-orbit-tool='ntfy'] .MuiListItemButton-root.Mui-selected {
+  background-color: var(--os-choice);
+  color: var(--os-accent);
+  box-shadow: inset 3px 0 var(--os-accent);
+}
+:root[data-orbit-tool='ntfy'] .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root {
+  color: inherit;
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiListItemIcon-root, .MuiListItemText-secondary, .MuiFormLabel-root, .MuiFormHelperText-root, .MuiDialogContentText-root, .MuiCardHeader-subheader, .MuiIconButton-colorDefault, .MuiTablePagination-root, .MuiTab-root):not(.Mui-error) {
+  color: var(--os-muted);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiTableCell-root, .MuiInputBase-root, .MuiInputBase-input) {
+  color: var(--os-fg);
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiDivider-root, .MuiOutlinedInput-notchedOutline) {
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiOutlinedInput-root, .MuiFilledInput-root, .MuiButton-root) {
+  border-radius: var(--os-control);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiOutlinedInput-root, .MuiFilledInput-root, .MuiChip-colorDefault) {
+  background-color: var(--os-input);
+  color: var(--os-fg);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiInputLabel-root.Mui-focused, .MuiLink-root, .MuiCheckbox-root.Mui-checked, .MuiSwitch-colorPrimary.Mui-checked, .MuiTab-root.Mui-selected, .MuiButton-colorPrimary, .MuiIconButton-colorPrimary) {
+  color: var(--os-accent);
+  text-decoration-color: var(--os-mark);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline, .MuiButton-outlinedPrimary) {
+  border-color: var(--os-accent);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiButton-containedPrimary, .MuiFab-primary) {
+  background: var(--os-primary);
+  color: var(--os-key);
+  box-shadow: var(--os-press);
+}
+:root[data-orbit-tool='ntfy'] :is(.MuiSwitch-colorPrimary.Mui-checked + .MuiSwitch-track, .MuiTabs-indicator) {
+  background-color: var(--os-accent);
+}
+:root[data-orbit-tool='ntfy'] .MuiAlert-colorWarning {
+  color: var(--os-warn);
+  background: color-mix(in srgb, var(--os-warn) 9%, var(--os-paper));
+}
+:root[data-orbit-tool='ntfy'] .MuiAlert-colorWarning .MuiAlert-icon {
+  color: inherit;
+}
+:root[data-orbit-tool='ntfy'][data-orbit-mode='light'] .MuiAppBar-root img {
+  filter: brightness(.3);
+}
+
+/* Gatus (Tailwind 3) uses HSL channel triples; Beszel (Tailwind 4) uses
+   regular color values. Keep status history, charts and series colors native. */
+:root[data-orbit-tool='gatus'] {
+  --radius: var(--os-radius);
+}
+:root[data-orbit-tool='gatus'] :is(#global, .dashboard-container) {
+  color: var(--os-fg);
+  background: transparent !important;
+}
+:root[data-orbit-tool='gatus'] :is(.bg-card, .bg-popover, #settings > div, .bg-background) {
+  color: var(--os-fg);
+  background-color: var(--os-paper);
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool='gatus'] :is(.bg-card, #settings > div) {
+  background: var(--os-shine), var(--os-panel);
+}
+:root[data-orbit-tool='gatus'] :is(.bg-muted, .bg-gray-200, .bg-gray-100, .bg-secondary) {
+  background-color: var(--os-hover);
+}
+:root[data-orbit-tool='gatus'] :is(.text-foreground, .text-card-foreground, .text-popover-foreground, .text-secondary-foreground) {
+  color: var(--os-fg);
+}
+:root[data-orbit-tool='gatus'] :is(.border-input, .border-b, .border-t) {
+  border-color: var(--os-edge);
+}
+:root[data-orbit-tool='gatus'] :is(button:not(.bg-primary), .endpoint):hover {
+  background-color: var(--os-hover);
+  border-color: var(--os-mark);
+}
+:root[data-orbit-tool='gatus'] .endpoint .bg-green-500:not(.rounded-full) {
+  background-color: var(--os-good);
+}
+:root[data-orbit-tool='gatus'] .endpoint .bg-green-500.rounded-full {
+  background: color-mix(in srgb, var(--os-good) 14%, var(--os-paper));
+  color: var(--os-good);
+}
+:root[data-orbit-tool='beszel'] {
+  --radius: var(--os-radius);
+  --background: var(--os-bg);
+  --foreground: var(--os-fg);
+  --card: var(--os-paper);
+  --card-foreground: var(--os-fg);
+  --popover: var(--os-paper);
+  --popover-foreground: var(--os-fg);
+  --primary: var(--os-accent);
+  --primary-foreground: var(--os-key);
+  --secondary: var(--os-choice);
+  --secondary-foreground: var(--os-fg);
+  --muted: var(--os-hover);
+  --muted-foreground: var(--os-muted);
+  --accent: var(--os-hover);
+  --accent-foreground: var(--os-accent);
+  --border: var(--os-line);
+  --color-border: var(--os-line);
+  --ring: var(--os-accent);
+  --input: var(--os-edge);
+}
+:root[data-orbit-tool='beszel'][data-orbit-mode='dark'] button img[class*='dark:invert'] {
+  filter: invert(1);
+}
+:root[data-orbit-tool='beszel'][data-orbit-mode='light'] button img[class*='dark:invert'] {
+  filter: none;
+}
+
+/* File Browser exposes its palette as named custom properties. */
+:root[data-orbit-tool='filebrowser'] {
+  --background: var(--os-bg);
+  --surfacePrimary: var(--os-paper);
+  --surfaceSecondary: var(--os-hover);
+  --borderPrimary: var(--os-line);
+  --borderSecondary: var(--os-edge);
+  --divider: var(--os-line);
+  --dividerPrimary: var(--os-edge);
+  --dividerSecondary: var(--os-hover);
+  --iconPrimary: var(--os-accent);
+  --iconSecondary: var(--os-key);
+  --iconTertiary: var(--os-muted);
+  --textPrimary: var(--os-muted);
+  --textSecondary: var(--os-fg);
+  --action: var(--os-muted);
+  --blue: var(--os-accent);
+  --dark-blue: color-mix(in srgb, var(--os-accent) 88%, var(--os-fg));
+  --moon-grey: var(--os-hover);
+  --hover: var(--os-hover);
+  --item-selected: var(--os-key);
+  --input-green: color-mix(in srgb, var(--os-good) 16%, var(--os-paper));
+  --input-red: color-mix(in srgb, var(--os-bad) 16%, var(--os-paper));
+}
+:root[data-orbit-tool='filebrowser'] #login {
+  background: var(--os-sky), var(--os-bg);
+}
+:root[data-orbit-tool='filebrowser'] :is(.input, .button, .item, nav .action) {
+  border-radius: var(--os-control);
+}
+:root[data-orbit-tool='filebrowser'] :is(#login .button, .button--blue) {
+  background: var(--os-primary);
+  color: var(--os-key);
+  box-shadow: var(--os-press);
+}
+:root[data-orbit-tool='filebrowser'] nav .action:is(.active, .router-link-active, :hover) {
+  color: var(--os-accent);
+  background: var(--os-hover);
+}
+:root[data-orbit-tool='filebrowser'] :is(.breadcrumbs, #listing .header, .card-title) {
+  border-color: var(--os-line);
+}
+
+/* Both account setup screens retain their native hit areas and spacing.
+   A translucent surround is painted outside the form box, never over it. */
+:root[data-orbit-tool='filebrowser'] #login > form,
+:root[data-orbit-tool='beszel'] .min-h-svh > .grid:has(input[type='password']) {
+  background: var(--os-paper);
+  border-radius: var(--os-control);
+  box-shadow:
+    0 0 0 24px var(--os-paper),
+    0 0 0 25px var(--os-line),
+    0 20px 95px 8px var(--os-tint);
+}
+:root[data-orbit-tool='filebrowser'] #login h1 {
+  font-weight: 620;
+  letter-spacing: -.025em;
+}
+:root[data-orbit-tool='beszel'] .min-h-svh .border-t {
+  border-color: var(--os-edge);
+}
+:root[data-orbit-tool='beszel'] .min-h-svh span.bg-background {
+  background-color: var(--os-paper);
+}
+:root[data-orbit-tool='beszel'] .min-h-svh .h-10.border.bg-background {
+  background-color: var(--os-input);
+
+}
+@media (max-width: 480px) {
+  :root[data-orbit-tool='filebrowser'] #login > form,
+  :root[data-orbit-tool='beszel'] .min-h-svh > .grid:has(input[type='password']) {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* OliveTin reuses these palette slots for menus, actions and logs. */
+:root[data-orbit-tool='olivetin'] {
+  --text-color: var(--os-fg);
+  --body-bg-color: var(--os-bg);
+  --header-fg-color: var(--os-fg);
+  --header-hover-text-color: var(--os-accent);
+  --header-bg-color: var(--os-paper);
+  --header-shadow: var(--os-lift);
+  --header-border-color: var(--os-line);
+  --header-hover-background-color: var(--os-hover);
+  --header-button-hover-bg-color: var(--os-hover);
+  --section-bg-color: var(--os-paper);
+  --section-header-bg-color: var(--os-hover);
+  --progress-track-bg-color: var(--os-stripe);
+  --progress-fill-bg-color: var(--os-accent);
+  --sidebar-bg-color: var(--os-paper);
+  --sidebar-link-color: var(--os-fg);
+  --sidebar-border-color: var(--os-line);
+  --sidebar-hover-bg-color: var(--os-hover);
+  --menu-dropdown-background-color: var(--os-paper);
+  --menu-dropdown-link-hover-background-color: var(--os-hover);
+  --menu-dropdown-border-color: var(--os-edge);
+  --menu-dropdown-shadow: var(--os-lift);
+  --menu-hover-bg-color: var(--os-hover);
+  --hover-text-color: var(--os-accent);
+  --hover-background-color: var(--os-hover);
+  --border-color: var(--os-line);
+  --control-option-bg-color: var(--os-paper);
+  --control-checked-bg: var(--os-accent);
+  --control-checked-fg: var(--os-key);
+  --nav-grid-accent-fg: var(--os-accent);
+  --nav-grid-muted-fg: var(--os-muted);
+  --nav-grid-accent-bg: var(--os-choice);
+  --nav-grid-border: var(--os-line);
+  --nav-grid-hover-bg: var(--os-hover);
+  --table-header-fg: var(--os-muted);
+  --table-muted-fg: var(--os-muted);
+  --table-sticky-bg: var(--os-paper);
+  --table-row-hover-bg: var(--os-hover);
+  --table-popover-bg: var(--os-paper);
+  --table-popover-fg: var(--os-fg);
+  --tab-active-fg: var(--os-accent);
+  --tab-active-bg: var(--os-choice);
+  --tab-fg: var(--os-muted);
+  --tab-border: var(--os-line);
+  --input-bg-color: var(--os-input);
+  --input-fg-color: var(--os-fg);
+  --quick-search-input-bg: var(--os-input);
+  --quick-search-input-fg: var(--os-fg);
+  --quick-search-dialog-bg: var(--os-paper);
+  --quick-search-dialog-fg: var(--os-fg);
+  --quick-search-border: var(--os-line);
+  --muted-text-color: var(--os-muted);
+  --focus-outline-color: var(--os-accent);
+  --icon-color: var(--os-muted);
+  --link-color: var(--os-accent);
+  --footer-link-color: var(--os-muted);
+  --footer-chip-bg-color: var(--os-hover);
+  --shadow-color: var(--os-line);
+}
+:root[data-orbit-tool='olivetin'] :is(.navigation-links a.active, .navigation-links a:hover) {
+  color: var(--os-accent);
+  background: var(--os-choice);
+}
+:root[data-orbit-tool='olivetin'] .action-button > button {
+  border-color: var(--os-line);
+  border-radius: var(--os-radius);
+  background-image: var(--os-shine);
+  box-shadow: var(--os-lift);
+}
+:root[data-orbit-tool='olivetin'] .action-button > button:not(:disabled):hover {
+  border-color: var(--os-accent);
+  color: var(--os-accent);
+}
+:root[data-orbit-tool='olivetin'] :is(h1, h2, h3, .action-button button) {
+  font-family: var(--os-font);
+  text-shadow: none;
+}
+
+/* Backrest, including configuration drawers and portalled dialogs. */
+:root[data-orbit-tool='backrest'] {
+  --chakra-colors-bg: var(--os-bg);
+  --chakra-colors-bg-panel: var(--os-paper);
+  --chakra-colors-bg-muted: var(--os-hover);
+  --chakra-colors-bg-subtle: var(--os-input);
+  --chakra-colors-bg-emphasized: var(--os-choice);
+  --chakra-colors-bg-inverted: var(--os-accent);
+  --chakra-colors-fg: var(--os-fg);
+  --chakra-colors-fg-muted: var(--os-muted);
+  --chakra-colors-fg-subtle: var(--os-muted);
+  --chakra-colors-fg-inverted: var(--os-key);
+  --chakra-colors-fg-info: var(--os-accent);
+  --chakra-colors-fg-warning: var(--os-warn);
+  --chakra-colors-fg-success: var(--os-good);
+  --chakra-colors-fg-error: var(--os-bad);
+  --chakra-colors-border: var(--os-line);
+  --chakra-colors-border-subtle: var(--os-line);
+  --chakra-colors-border-muted: var(--os-line);
+  --chakra-colors-border-emphasized: var(--os-edge);
+  --chakra-colors-gray-solid: var(--os-accent);
+  --chakra-colors-gray-contrast: var(--os-key);
+  --chakra-colors-gray-fg: var(--os-fg);
+  --chakra-colors-gray-border: var(--os-line);
+  --chakra-colors-gray-subtle: var(--os-hover);
+  --chakra-colors-gray-muted: var(--os-choice);
+  --chakra-colors-gray-emphasized: var(--os-mark);
+  --chakra-colors-gray-focus-ring: var(--os-accent);
+  --chakra-fonts-body: var(--os-font);
+  --chakra-fonts-heading: var(--os-font);
+  --chakra-radii-lg: var(--os-control);
+  --chakra-radii-xl: var(--os-radius);
+  --global-color-border: var(--os-line);
+}
+:root[data-orbit-tool='backrest'] header :is(a, button) {
+  color: inherit;
+}
+:root[data-orbit-tool='backrest'][data-orbit-mode='light'] header img {
+  filter: brightness(.25);
+}
+:root[data-orbit-tool='backrest'] .chakra-accordion__root button:hover {
+  background-color: var(--os-hover);
+  color: var(--os-accent);
+}
+:root[data-orbit-tool='backrest'] :is(.chakra-dialog__content, .chakra-menu__content) {
+  color: var(--os-fg);
+  background: var(--os-paper);
+}
+:root[data-orbit-tool='backrest'] .chakra-switch__control[data-state='checked'] {
+  background-color: var(--os-accent);
+}
+:root[data-orbit-tool='backrest'] .chakra-spinner {
+  color: var(--os-accent);
+}
+
+/* Syncthing and the Bootstrap-based tools. Do not restyle warning panels. */
+:root[data-orbit-tool='syncthing'] :is(.panel-default > .panel-heading, .panel-footer, .well, .list-group-item) {
+  background: var(--os-shine), var(--os-panel);
+  color: var(--os-fg);
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool='syncthing'] .panel-default > .panel-heading identicon {
+  background: #ffffffd9;
+  border-radius: 3px;
+}
+:root[data-orbit-tool='syncthing'] .panel-default > .panel-heading {
+  border-radius: var(--os-radius) var(--os-radius) 0 0;
+}
+:root[data-orbit-tool='syncthing'] .panel-default > .panel-heading:hover {
+  background-color: var(--os-choice);
+  color: var(--os-accent);
+}
+:root[data-orbit-tool='syncthing'] :is(.dropdown-menu, .modal-content, .popover-title, .navbar-toggle, .panel-default, .navbar-default .navbar-nav > .open > a) {
+  color: var(--os-fg);
+  background: var(--os-paper);
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool='syncthing'] .navbar-default .navbar-nav > li > a:hover {
+  color: var(--os-accent);
+  background-color: var(--os-hover);
+}
+:root[data-orbit-tool='syncthing'] .table-striped > tbody > tr > :is(td, th) {
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool='syncthing'] :is(.close, .tab-content a:not(.btn), .table a:not(.text-success, .text-danger, .text-warning)) {
+  color: var(--os-accent);
+  text-shadow: none;
+}
+:root[data-orbit-tool='syncthing'] .text-success {
+  color: var(--os-good);
+}
+:root[data-orbit-tool='syncthing'] .btn-default,
+:root[data-orbit-tool='syncthing'] .modal-content .btn {
+  font-family: var(--os-font);
+  text-shadow: none;
+}
+
+/* Shared chrome for linked tools. Scope custom properties by framework:
+   identical token names can have different formats in unrelated apps. */
+:root[data-orbit-tool='forgejo'] {
+  --color-body: var(--os-bg);
+  --color-box-header: var(--os-paper);
+  --color-box-body: var(--os-paper);
+  --color-light: var(--os-input);
+  --color-light-border: var(--os-line);
+  --color-secondary: var(--os-edge);
+  --color-primary: var(--os-accent);
+  --color-primary-contrast: var(--os-key);
+  --color-text: var(--os-fg);
+  --color-text-light: var(--os-muted);
+  --color-text-light-1: var(--os-muted);
+  --color-text-light-2: var(--os-muted);
+  --color-text-dark: var(--os-fg);
+  --color-nav-bg: var(--os-bar);
+  --color-menu: var(--os-paper);
+  --color-hover: var(--os-hover);
+  --color-active: var(--os-choice);
+  --color-input-background: var(--os-input);
+  --color-input-text: var(--os-fg);
+  --color-input-border: var(--os-edge);
+  --color-input-border-hover: var(--os-accent);
+  --color-markup-code-block: var(--os-input);
+}
+:root[data-orbit-tool='nodered'] :is(#red-ui-header, #red-ui-sidebar, #red-ui-palette, .red-ui-tabs, .red-ui-palette-header, .red-ui-sidebar-header, .red-ui-tray) {
+  background-color: var(--os-paper);
+  color: var(--os-fg);
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool='nodered'] :is(.red-ui-tab.active, .red-ui-tab.active a, .red-ui-palette-header:hover, #red-ui-header a) {
+  color: var(--os-accent);
+  background-color: var(--os-hover);
+}
+:root[data-orbit-tool='ittools'] :is(.n-layout, .n-layout-sider, .n-card, .n-button, .n-input, .n-menu) {
+  --n-color: var(--os-paper) !important;
+  --n-text-color: var(--os-fg) !important;
+  --n-text-color-hover: var(--os-accent) !important;
+  --n-title-text-color: var(--os-fg) !important;
+  --n-item-text-color: var(--os-fg) !important;
+  --n-item-text-color-active: var(--os-accent) !important;
+  --n-item-color-active: var(--os-choice) !important;
+  --n-item-color-hover: var(--os-hover) !important;
+  --n-border-color: var(--os-line) !important;
+}
+:root[data-orbit-tool='ittools'] .n-layout {
+  --n-color: var(--os-bg) !important;
+}
+:root[data-orbit-tool='pairdrop'] {
+  --bg-color: var(--os-bg);
+  --text-color: var(--os-fg);
+  --primary-color: var(--os-accent);
+}
+:root[data-orbit-tool] :is(.navbar, .card, .modal, .table, .dropdown, .form-control, .offcanvas) {
+  --bs-body-color: var(--os-fg);
+  --bs-body-bg: var(--os-bg);
+  --bs-heading-color: var(--os-fg);
+  --bs-emphasis-color: var(--os-fg);
+  --bs-secondary-color: var(--os-muted);
+  --bs-border-color: var(--os-line);
+  --bs-border-color-translucent: var(--os-line);
+  --bs-card-bg: var(--os-paper);
+  --bs-card-color: var(--os-fg);
+  --bs-modal-bg: var(--os-paper);
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--os-fg);
+  --bs-table-striped-bg: var(--os-stripe);
+  --bs-table-striped-color: var(--os-fg);
+  --bs-table-hover-bg: var(--os-hover);
+  --bs-table-hover-color: var(--os-fg);
+  --bs-dropdown-bg: var(--os-paper);
+  --bs-dropdown-link-color: var(--os-fg);
+  --bs-dropdown-link-hover-bg: var(--os-hover);
+}
+:root[data-orbit-tool]:not([data-orbit-tool='filebrowser'], [data-orbit-tool='ntfy'], [data-orbit-tool='olivetin'], [data-orbit-tool='gatus'], [data-orbit-tool='syncthing'], [data-orbit-tool='backrest'], [data-orbit-tool='beszel']) :where(
+  header, .header, .app-header, .sidebar, .side-bar, [role='navigation'], .toolbar, .panel, [class~='bg-white']
+) {
+  color: var(--os-fg);
+  background-color: var(--os-paper);
+  border-color: var(--os-line);
+}
+:root[data-orbit-tool] :where(a[href]:not([class]), .nav-link:not(.disabled), .sidebar a[href]) {
+  color: var(--os-accent);
+}
+:root[data-orbit-tool][data-orbit-ink='dark'] {
+  --os-key: #10111b;
+}
+:root[data-orbit-tool][data-orbit-ink='light'] {
+  --os-key: #fff;
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  :root[data-orbit-tool] :is(.action-button > button, .MuiListItemButton-root, .panel-heading, .btn-default, .button--block, .chakra-button) {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+  :root[data-orbit-tool] :is(.btn-primary, .button--blue, .MuiButton-containedPrimary, button.bg-primary):enabled:hover {
+    box-shadow: inset 0 1px #ffffff55, 0 6px 20px var(--os-mark);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-orbit-tool][data-orbit-surface] {
+    --os-panel: var(--os-paper);
+    --os-bar: var(--os-paper);
+    --os-blur: none;
+  }
+}

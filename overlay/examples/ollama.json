@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "com.ollama.models",
+  "version": "1.0.0",
+  "name": "Ollama 模型库",
+  "group": "开发",
+  "mark": "cube",
+  "port": 11434,
+  "help": "读取本机 Ollama 已安装的模型数量，不启动推理。",
+  "probe": {
+    "adapter": "json-count",
+    "path": "/api/tags",
+    "field": "models"
+  }
+}

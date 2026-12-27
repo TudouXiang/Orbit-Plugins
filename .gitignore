@@ -1,0 +1,25 @@
+# ??????????
+/overlay/tools/
+/overlay/data/
+/services.json*
+/operator.key
+*.exe
+*.test
+*.out
+*.log
+*.pem
+*.key
+/dist/
+/backups/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+
+# ???????????????
+overlay/services.json*
+overlay/operator.key
