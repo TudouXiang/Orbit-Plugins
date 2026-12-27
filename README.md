@@ -1,35 +1,75 @@
-# Orbit 插件源码包
+# Orbit Plugins
 
-Orbit 的插件、Mihomo 控制台适配层和自托管部署脚本。本仓库保存可审阅的插件源码，Go 编译由 [Orbit 主程序](https://github.com/TudouXiang/Orbit) 完成。它不是单独运行的服务器，也不包含安装包。智能分流的完整内核、网关和两端客户端由 [SmartClash](https://github.com/TudouXiang/SmartClash) 仓库维护。
+在 [Orbit](https://github.com/TudouXiang/Orbit) 工作台里查看服务状态、运行常用动作，管理本机工具的启停。
 
-## 仓库内容
+[开始使用](#开始使用) · [插件目录](#插件目录) · [添加自己的工具](#添加自己的工具) · [开发与测试](#开发与测试) · [更新版本](#更新版本)
 
-| 路径 | 用途 |
+![Orbit 工作台的插件管理页面，使用演示数据](docs/images/plugins.png)
+
+*松林主题下的插件管理页。图中实例和运行状态为演示数据。*
+
+## 开始使用
+
+安装 Orbit 后打开 **工作台 → 插件管理**。内置插件随 Orbit 编译发布，无需单独下载本仓库。第三方服务和可执行程序需另行准备。
+
+- **已有服务** · 点插件名称，选择「接入已有服务」，填写地址和所需凭据，点「保存并检查」。Mihomo 和 SmartClash 从「打开控制台」进入。
+- **本机托管** · 安装工具后点「检测」，选择「添加到本机」，核对端口并登记。新实例初始为停止状态。启动后可查看日志、接入接口或设置「随 Orbit 启动」。Tailscale 共享需单独开启。
+- **账号与外观** · 在「设置 → 插件设置」管理连接和凭据。停止托管实例后，可修改 File Browser 和 ntfy 的[账号与权限](https://github.com/TudouXiang/Orbit/blob/main/plugin_accounts.md)。从 Orbit 打开的本机 HTTP 工具可按插件选择是否跟随 Orbit 外观。
+
+**停用插件会保留连接，暂停相关检查和动作。** 要结束正在运行的外部程序，请到「我的服务」找到对应端口。只有已关联启停方式的实例才能在这里停止。
+
+## 插件目录
+
+| 用途 | 在 Orbit 里能做什么 |
 | --- | --- |
-| **overlay/plugin_*.go、mihomo*.go、tools_runtime*.go** | 插件注册、检查与动作适配器、本机托管程序和 Mihomo 运行时。Go 文件沿用宿主 package main，通过 Server、appPlugin、appType 等接口编译进 Orbit。 |
-| **overlay/web/mihomo.*、tool-skin.*** | 原生 Mihomo 面板，以及已接入的本地工具界面使用的统一主题适配。 |
-| **overlay/examples/ollama.json** | 可导入的 Ollama 检查清单样例。 |
-| **overlay/deploy/healthchecks/**、**overlay/deploy/ollama/** | 随插件发布的部署参考和安装脚本，运行前按各自 README 核对环境。 |
-| **overlay/tests/** | Orbit 宿主运行时的浏览器和集成测试。Go 测试直接引用宿主；安装脚本另有 Python 离线测试。 |
+| 代理与分流 | [Mihomo](https://github.com/TudouXiang/Orbit/blob/main/MIHOMO.md) 连接已运行的内核，切换节点、查看流量、调整运行参数。[SmartClash](https://github.com/TudouXiang/Orbit/blob/main/SMARTCLASH.md) 跨订阅分组，按优先级和延迟回退，可与同机同一数据目录的独立客户端共享状态。 |
+| 主机与服务 | Gatus 汇总服务检查结果，Beszel 查看主机在线情况，Healthchecks 读取任务心跳，VictoriaLogs 统计最近 15 分钟的错误日志。 |
+| 网络质量 | AdGuard Home 查看 DNS 防护状态，Speedtest Tracker 读取最近一次测速，SmokePing 打开历史图表，LibreSpeed 打开手动测速页。 |
+| 消息与变更 | ntfy 向指定主题推送消息，Diun 通过 ntfy 统计近 24 小时的主题消息，changedetection.io 汇总页面监控状态。 |
+| 动作与自动化 | OliveTin 执行预设的无参数动作，Node-RED 触发已有 HTTP 流程，UpSnap 唤醒已登记设备，Backrest 运行已有备份计划。 |
+| 文件与收藏 | File Browser 打开文件库，Syncthing 查看运行时间与内存，Readeck 收藏网址，Vaultwarden 仅检查存活状态，不读取密码库。 |
+| 开发与设备 | Forgejo 查看版本并进入代码仓库，Dozzle 检查日志服务并打开控制台。Dockge、IT-Tools、PairDrop、Sunshine 和自定义网页提供入口检查与跳转。 |
+| AI 分析接口 | 接入兼容 Chat Completions 的服务，供 Orbit 故障诊断使用。本地可选 Ollama，模型需自行准备。 |
 
-当前收录 File Browser、ntfy、Gatus、OliveTin、Syncthing、Beszel、Backrest、UpSnap、Healthchecks、SmokePing、Dozzle、AI 分析接口、Mihomo 和 SmartClash 接入等模块。启停、凭据、权限、定时任务和故障监测由 Orbit 统一管理；插件停用后可保留原连接，但不会自动结束第三方服务。详细的权限、账号和安全约束以 Orbit 的 [插件说明](https://github.com/TudouXiang/Orbit/blob/main/PLUGINS.md) 为准。
+[本机托管模板](https://github.com/TudouXiang/Orbit/blob/main/TOOLS_RUNTIME.md) 覆盖 ntfy、Gatus、OliveTin、Backrest、Syncthing、Beszel Hub、File Browser 和 Ollama。其他工具的接口、凭据和操作范围见[工具集成说明](https://github.com/TudouXiang/Orbit/blob/main/INTEGRATIONS.md)。
 
-## 与 Orbit 一起构建
+## 添加自己的工具
 
-主程序通过固定版本的源码锁定文件同步到编译目录，不把外部仓库作为 Go 模块导入。通过 Orbit 提供的同步命令组合源码：
+只需要跳转和 HTTP 检查时，直接新建网页插件。要从 JSON 响应读取状态，可在「插件管理 → 导入」选择[清单文件](overlay/examples/ollama.json)，或点「填入 Ollama 示例」。预览并安装后，在「自定义」中接入 `http://127.0.0.1:11434`。此示例读取 `/api/tags` 并统计已安装模型，不会启动推理。
 
-```powershell
-git clone https://github.com/TudouXiang/Orbit.git
-cd Orbit
-python -B scripts/sync_sources.py --plugins D:/path/to/Orbit-Plugins --smartclash D:/path/to/SmartClash
+清单只能声明只读检查，不能携带账号、脚本或启动命令。升级时保留标识并提高版本号，可回退到上一版。删除自定义插件前先移除关联连接。内置插件可在界面停用。
+
+## 开发与测试
+
+[`overlay/`](overlay/) 的路径对应 Orbit 根目录。Go 文件与宿主共用 `package main`，需在 Orbit 中构建。分流内核、网关及独立 Web 和桌面客户端由 [SmartClash](https://github.com/TudouXiang/SmartClash) 维护。
+
+- **新增** · 在 `overlay/plugin_<id>.go` 中用 `init()` 调用 `registerPlugin`，分配稳定且唯一的 ID。只读检查参考 [Gatus](overlay/plugin_gatus.go)，发送动作参考 [ntfy](overlay/plugin_ntfy.go)。需要托管时再声明 [`toolSpec`](overlay/tools_runtime.go)。
+- **修改** · Mihomo 的控制器和界面位于 `overlay/mihomo*.go` 与 `overlay/web/mihomo.*`，本机网页主题适配位于 `overlay/web/tool-skin.*`。宿主接口见 [Orbit 插件说明](https://github.com/TudouXiang/Orbit/blob/main/PLUGINS.md)。
+- **移除** · 先检查宿主调用、关联任务和测试，再移除注册与专用文件。保留原 ID 的用途，避免旧连接指向其他工具。
+
+准备 Git、Python 3.9 或更高版本和 [Orbit 指定的 Go 版本](https://github.com/TudouXiang/Orbit/blob/main/go.mod)。在 Orbit 根目录验证当前锁定版本。
+
+```sh
+python -B scripts/sync_sources.py
 go test -count=1 ./...
+go vet ./...
 go build .
 ```
 
-scripts/sync_sources.py 由 Orbit 仓库维护。默认读取远程锁定版本；本地指定路径时会复制插件和智能分流的对应源码与静态资源。不要在 overlay 内直接执行 go build .：它需要宿主控制器和核心模型，当前文件组合不构成完整 Go 模块。各部署脚本可以在其目录中按说明运行独立测试。
+已安装 Python Playwright 和 Chrome 时，可在 Windows 运行 `python -B tests/plugins.py --exe ./Orbit.exe` 检查插件列表、窄屏布局、开关与清单操作。更多用例见 [集成测试](overlay/tests/)、[Healthchecks 部署](overlay/deploy/healthchecks/) 和 [Ollama 安装](overlay/deploy/ollama/)。涉及账号、真实推送、外部模型或服务启停时使用隔离环境，不提交运行配置、订阅、密钥或二进制文件。
 
-## 更新与校验
+## 更新版本
 
-根目录的 sources.lock.json 标记首次拆分时的主机提交及文件摘要。这里的文件源自 Orbit 提交 6940fcd 的跟踪内容，不含运行配置、订阅、密钥、本机工具目录或二进制。
+先在本仓库的开发分支提交改动。假设三个仓库位于同一父目录，在 Orbit 根目录执行以下命令。**`--update-lock` 会同时锁定两个源仓库的本地 HEAD**，请先确认 SmartClash 也在目标提交上。未提交的修改不会参与同步。
 
-修改插件时先在独立分支核对接口依赖，再到 Orbit 的集成环境验证插件列表、服务权限、Mihomo 和 SmartClash 的共享状态。新增 Go 源文件放在 overlay 的对应相对路径；Orbit 更新共享内核后，可能需要同步更新宿主接口。涉及真实账号、权限变更、测速、Docker 安装和外部模型请求的测试须使用隔离环境或显式授权，不能把真实配置纳入提交。
+```sh
+python -B scripts/sync_sources.py --update-lock --plugins ../Orbit-Plugins --smartclash ../SmartClash
+git diff -- scripts/sources.lock.json .gitignore
+python -B scripts/sync_sources.py --check --plugins ../Orbit-Plugins --smartclash ../SmartClash
+go test -count=1 ./...
+go vet ./...
+```
+
+若同步提示有本地改动或已移除的旧文件，先保存改动、核对路径，移走冲突副本后重试。测试通过后先推送源仓库提交，再向 Orbit 提交锁文件、忽略规则和必要的宿主改动。同步生成的文件无需加入 Orbit。
+
+本仓库的 [`sources.lock.json`](sources.lock.json) 仅记录首次从 Orbit `6940fcd` 拆分时的文件摘要。实际构建版本由 [Orbit 的锁文件](https://github.com/TudouXiang/Orbit/blob/main/scripts/sources.lock.json) 决定，详见[源码同步说明](https://github.com/TudouXiang/Orbit/blob/main/docs/sources.md)。
