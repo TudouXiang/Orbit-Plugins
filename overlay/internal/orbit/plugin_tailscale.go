@@ -37,9 +37,11 @@ type tailControlHost struct {
 
 type tailControlPeer struct {
 	tailControlHost
+	Relation       string `json:"relation"`
 	ExitNodeOption bool   `json:"exitNodeOption"`
 	Active         bool   `json:"active"`
 	Connection     string `json:"connection"`
+	PathKind       string `json:"pathKind"`
 	Relay          string `json:"relay"`
 	RxBytes        int64  `json:"rxBytes"`
 	TxBytes        int64  `json:"txBytes"`
@@ -53,6 +55,7 @@ type tailControlView struct {
 	PrefsKnown    bool              `json:"prefsKnown"`
 	ExitNode      string            `json:"exitNode"`
 	ExitUnknown   bool              `json:"exitUnknown"`
+	ExitOffline   bool              `json:"exitOffline,omitempty"`
 	AllowLAN      bool              `json:"allowLAN"`
 	AcceptDNS     bool              `json:"acceptDNS"`
 	AcceptRoutes  bool              `json:"acceptRoutes"`
@@ -66,10 +69,13 @@ type tailControlView struct {
 // Never return raw status or prefs. They contain account identifiers, auth
 // URLs, device keys and public endpoint addresses unrelated to the controls.
 type tailNodeInfo struct {
-	ID, HostName, DNSName, OS, CurAddr, Relay string
-	TailscaleIPs                              []string
-	Online, Active, ExitNode, ExitNodeOption  bool
-	RxBytes, TxBytes                          int64
+	ID, HostName, DNSName, OS, CurAddr, Relay, PeerRelay string
+	TailscaleIPs                                         []string
+	Online, Active, ExitNode, ExitNodeOption             bool
+	ShareeNode, Expired                                  bool
+	UserID                                               uint64
+	Tags                                                 []string
+	RxBytes, TxBytes                                     int64
 }
 
 func (n tailNodeInfo) host() tailControlHost {
@@ -124,17 +130,28 @@ func readTailControl(run tailRunner) (tailControlView, error) {
 		HaveNodeKey           bool
 		Self                  tailNodeInfo
 		TailscaleIPs          []string
+		UserID                uint64
 		Peer                  map[string]tailNodeInfo
 		ExitNodeStatus        *struct {
 			ID           string
+			Online       bool
 			TailscaleIPs []string
 		}
+		User map[string]struct{ LoginName string }
 	}
 	if json.Unmarshal(raw, &st) != nil || st.BackendState == "" {
 		return tailControlView{}, errors.New("无法解析 Tailscale 状态，请检查客户端版本")
 	}
 	if len(st.Self.TailscaleIPs) == 0 {
 		st.Self.TailscaleIPs = st.TailscaleIPs
+	}
+	if st.Self.UserID == 0 {
+		st.Self.UserID = st.UserID
+	}
+	if len(st.Self.Tags) == 0 && st.Self.UserID != 0 {
+		if _, ok := st.User[strconv.FormatUint(st.Self.UserID, 10)]; !ok {
+			st.Self.UserID = 0 // owner identity was not confirmed by this snapshot
+		}
 	}
 	v := tailControlView{tailControlHost: st.Self.host(), State: st.BackendState, Version: st.Version, Peers: make([]tailControlPeer, 0, len(st.Peer))}
 	v.Online = v.State == "Running" && st.Self.Online
@@ -162,21 +179,41 @@ func readTailControl(run tailRunner) (tailControlView, error) {
 			}
 		}
 	}
+	selectedOnline := st.ExitNodeStatus != nil && st.ExitNodeStatus.Online
+	hasSelected := selectedID != "" || st.ExitNodeStatus != nil
+	for _, n := range st.Peer {
+		if n.ID == "" && n.ExitNode && v.ExitNode == n.host().IP {
+			hasSelected = true
+		}
+	}
 	for _, n := range st.Peer {
 		h := n.host()
-		peer := tailControlPeer{tailControlHost: h, ExitNodeOption: n.ExitNodeOption, Active: n.Active, RxBytes: n.RxBytes, TxBytes: n.TxBytes}
-		// Relay is the device's home DERP even for direct connections.
-		if n.Active && n.Online {
-			if n.CurAddr != "" {
-				peer.Connection = "direct"
-			} else if n.Relay != "" {
-				peer.Connection = "relay"
-				peer.Relay = n.Relay
-			}
+		peer := tailControlPeer{tailControlHost: h, Relation: peerRelation(nodeIdentity{ID: st.Self.ID, UserID: st.Self.UserID, Tags: st.Self.Tags}, nodeIdentity{ID: n.ID, UserID: n.UserID, Tags: n.Tags, ShareeNode: n.ShareeNode, Expired: n.Expired}), ExitNodeOption: n.ExitNodeOption, Active: n.Active, RxBytes: n.RxBytes, TxBytes: n.TxBytes}
+		peer.PathKind = pathKind(n.Online, n.Active, n.CurAddr, n.PeerRelay, n.Relay, privateEndpoint)
+		switch peer.PathKind {
+		case "lan", "direct":
+			peer.Connection = "direct"
+		case "peer-relay":
+			peer.Connection = "peer-relay"
+		case "derp":
+			peer.Connection = "relay"
+			peer.Relay = n.Relay
+		case "active":
+			peer.Connection = "active"
 		}
 		v.Peers = append(v.Peers, peer)
 		if (selectedID != "" && selectedID == n.ID) || (selectedID == "" && v.ExitNode == "" && n.ExitNode) || (v.ExitNode != "" && v.ExitNode == h.IPv6) {
 			v.ExitNode = h.IP
+			selectedOnline = n.Online && !n.Expired
+			if peer.Relation == "shared" {
+				v.Warning += " 当前出口为共享访客节点。请确认实际网络访问策略；Orbit 不会自动改线。"
+			}
+		}
+	}
+	v.ExitOffline = hasSelected && !selectedOnline
+	if v.ExitNode != "" || v.ExitUnknown || v.ExitOffline {
+		if v.ExitOffline {
+			v.Warning += " 已选择的出口节点离线或不接受转发。可取消出口或手动切换其他节点，本机不会自动改线。"
 		}
 	}
 	v.ExitUnknown = v.ExitNode == "" && (selectedID != "" || st.ExitNodeStatus != nil)
@@ -276,7 +313,7 @@ func (a tailControlAction) command(v tailControlView) ([]string, error) {
 			return nil, errors.New("本机正在提供出口，请先停止提供出口")
 		}
 		for _, peer := range v.Peers {
-			if peer.IP == *a.Node && peer.Online && peer.ExitNodeOption {
+			if peer.IP == *a.Node && peer.Online && peer.ExitNodeOption && peer.Relation != "expired" {
 				return []string{"set", "--exit-node=" + peer.IP}, nil
 			}
 		}

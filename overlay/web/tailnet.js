@@ -19,6 +19,16 @@ const tailnetDesk = (() => {
       <span><strong>${title}</strong><small id="tn-${name}-note">${note}</small></span><i class="switch"></i></button>`
   }
   const label = (p) => p.name || p.dns || p.ip || p.ipv6
+  const relations = {
+    owner: ['本人设备', '与当前设备属于同一账号'],
+    shared: ['共享访客', '由其他账号通过设备共享接入'],
+    tagged: ['标签设备', '由标签管理，不能据此认定账号归属'],
+    expired: ['共享已过期', '不再具有共享访问权限'],
+    other: ['其他设备', '其他账号或身份未确认'],
+  }
+  const relation = (p) => relations[p.relation] || relations.other
+  const kindOf = (p) => relations[p.relation] ? p.relation : 'other'
+  const relationOrder = ['owner', 'shared', 'tagged', 'other', 'expired']
   const platform = (os) => ({ windows: 'Windows', linux: 'Linux', android: 'Android' })[os] || os
   const bytes = (value) => {
     if (!Number.isFinite(value)) return '—'
@@ -26,7 +36,7 @@ const tailnetDesk = (() => {
     return (value / 1024 ** i).toFixed(i ? 1 : 0) + ' ' + ['B', 'KiB', 'MiB', 'GiB', 'TiB'][i]
   }
 
-  let root, session, timer, model, reading, writing, limit
+  let root, session, timer, model, reading, writing, limit, relationFilter
   const markup = new WeakMap()
   function replace(target, html) {
     const el = find(target)
@@ -84,13 +94,25 @@ const tailnetDesk = (() => {
         </div>
         <section class="tn-devices">
           <div class="tn-title"><h2>同网设备</h2><span id="tn-count"></span>
+            <span id="tn-filter" role="group" aria-label="按设备身份筛选"></span>
+          </div>
+          <div class="tn-find">
             <label class="lab-search">${icon('search', 15)}<input id="tn-search" type="search" aria-label="搜索设备" placeholder="搜索设备、IP 或系统"></label>
           </div>
           <div id="tn-peers"></div>
+          <p class="tn-class-note">按 Tailscale 身份分类，不代表访问授权。实际能否访问取决于共享范围和 Tailscale 访问规则。</p>
           <button type="button" data-tn="more" class="lab-doc" hidden>显示更多设备 ${icon('chevron', 14)}</button>
         </section>
       </div>`
     find('#tn-search').oninput = () => {
+      limit = 40
+      paintPeers()
+    }
+    relationFilter = 'all'
+    find('#tn-filter').onclick = (event) => {
+      const button = event.target.closest('button[data-relation]')
+      if (!button) return
+      relationFilter = button.dataset.relation
       limit = 40
       paintPeers()
     }
@@ -139,20 +161,20 @@ const tailnetDesk = (() => {
       </button>`
     const unknown = !d.prefsKnown && !selected
     find('#tn-route').textContent = !d.online ? '尚未连接' : unknown ? '状态未知' : !selected ? '本机直连' :
-      current?.online ? '经 ' + label(current) + ' 上网' : '所选出口不可用'
+      d.exitOffline ? '所选出口离线' : current?.online && current.relation !== 'expired' ? '经 ' + label(current) + ' 上网' : '所选出口不可用'
     replace('#tn-exits',
       row('', '不使用出口节点', '通过本机网络访问互联网', !selected && !unknown, true, '直连') +
       nodes.map((p) => row(p.ip || p.ipv6, label(p), describe(p), match(p),
-        p.online && !d.advertiseExit && (p.ip || p.ipv6), p.online ? '在线' : '离线')).join(''))
+        p.online && p.relation !== 'expired' && !d.advertiseExit && (p.ip || p.ipv6), p.relation === 'expired' ? '已过期' : p.online ? '在线' : '离线')).join(''))
     const text = !d.online ? '请先连接 Tailscale，再管理出口节点和网络设置。' :
       d.advertiseExit ? '本机正提供出口，关闭后可选择其他节点。' :
-      selected && !current?.online ? '当前出口不可用，公网访问可能中断。请切换出口或恢复本机直连。' :
+      selected && (d.exitOffline || d.exitUnknown || !current?.online || current?.relation === 'expired') ? '当前出口离线或不可用，公网访问可能中断。Orbit 不会擅自改线，请点「不使用出口节点」恢复直连，或手动选择其他在线节点。' :
       nodes.length ? '' : '还没有可用出口。在另一台设备上提供出口，并在管理后台批准。'
     find('#tn-hint').hidden = !text
     find('#tn-hint').textContent = text
     for (const [key, [field,, note]] of Object.entries(switches)) {
       const b = action(key)
-      const disabled = key === 'allow-lan' && (!selected || d.exitUnknown) ? '选择可用出口后，可保留本地网络访问。' :
+      const disabled = key === 'allow-lan' && (!selected || d.exitUnknown || d.exitOffline || !current?.online || current?.relation === 'expired') ? '选择可用的在线出口后，可保留本地网络访问。' :
         key === 'advertise-exit' && selected && !d.advertiseExit ? '先切回本机直连，再向其他设备提供出口。' :
         key === 'shields-up' && (d.remote || state.remoteOwner) && !d.shieldsUp ? '远程管理期间无法开启，以免失去连接。' : ''
       b.disabled = !enabled || !!disabled
@@ -166,15 +188,26 @@ const tailnetDesk = (() => {
     if (!model) return
     const term = find('#tn-search').value.trim().toLowerCase()
     const peers = model.peers
-    const found = term ? peers.filter((p) => [p.name, p.dns, p.ip, p.ipv6, p.os].join(' ').toLowerCase().includes(term)) : peers
+    let kind = relationFilter || 'all'
+    const types = {'all': peers.length}
+    for (const p of peers) { const k = kindOf(p); types[k] = (types[k] || 0) + 1 }
+    const counts = {'all': '全部', ...Object.fromEntries(Object.entries(relations).map(([key, [name]]) => [key, name]))}
+    if (!Object.hasOwn(types, kind)) kind = 'all'
+    replace('#tn-filter', Object.entries(counts).filter(([key]) => key === 'all' || key === kind || types[key]).map(([key, name]) =>
+      `<button type="button" data-relation="${key}" aria-pressed="${kind === key}">${esc(name)}<span>${types[key]}</span></button>`).join(''))
+    const found = peers.filter((p) => (kind === 'all' || kindOf(p) === kind) &&
+      (!term || [p.name, p.dns, p.ip, p.ipv6, p.os, relation(p)[0]].join(' ').toLowerCase().includes(term)))
+        .sort((a, b) => a.online !== b.online ? Number(b.online) - Number(a.online) : relationOrder.indexOf(a.relation) - relationOrder.indexOf(b.relation))
     find('#tn-count').textContent = peers.filter((p) => p.online).length + ' 在线 / ' + peers.length + ' 台'
     action('more').hidden = found.length <= limit
     const rows = found.slice(0, limit).map((p) => {
-      const connection = !p.online ? '离线' : p.connection === 'direct' ? '直连' :
-        p.connection === 'relay' ? '中继' + (p.relay ? ' · ' + p.relay : '') : p.active ? '活跃' : '在线'
+      const connection = !p.online ? '离线' : p.pathKind === 'lan' ? '局域网直连' :
+        (p.pathKind === 'direct' || p.connection === 'direct' && !p.pathKind) ? '直连' :
+        p.pathKind === 'peer-relay' || p.connection === 'peer-relay' ? '节点中继' :
+        (p.pathKind === 'derp' || p.connection === 'relay') ? 'DERP' + (p.relay ? ' · ' + p.relay : '') : p.active ? '活跃 · 未确认路径' : '在线 · 未活跃'
       return `<div class="tn-peer">
         <div class="tn-device">${icon(p.os === 'windows' ? 'windows' : 'monitor', 18)}
-          <span><strong>${esc(label(p))}</strong><small>${esc(platform(p.os) || '未知系统')}${p.exitNodeOption ? ' · 出口节点' : ''}</small></span></div>
+          <span><strong>${esc(label(p))}</strong><small><span class="tn-relation" data-relation="${esc(p.relation || 'other')}">${esc(relation(p)[0])}</span>${p.os ? ' · ' + esc(platform(p.os)) : ''}${p.exitNodeOption ? ' · 出口节点' : ''}</small></span></div>
         <div>${copyButton(p.ip || p.ipv6) || '—'}</div>
         <span class="tn-status" data-online="${!!p.online}">${esc(connection)}</span>
         <span class="tn-bytes"><span>↓ ${bytes(p.rxBytes)}</span><span>↑ ${bytes(p.txBytes)}</span></span>
@@ -182,7 +215,7 @@ const tailnetDesk = (() => {
     }).join('')
     replace('#tn-peers', rows
       ? '<div class="tn-peer tn-legend"><span>设备名称</span><span>Tailscale IP</span><span>连接</span><span>接收 / 发送</span></div>' + rows
-      : `<p class="notice">${term ? '没有匹配的设备。' : '当前未发现其他设备。'}</p>`)
+      : `<p class="notice">${term || kind !== 'all' ? '没有匹配的设备。' : '当前未发现其他设备。'}</p>`)
   }
 
   function paint(data) {
