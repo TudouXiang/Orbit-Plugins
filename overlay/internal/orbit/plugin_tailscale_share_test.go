@@ -85,17 +85,6 @@ func TestTailControlPeerIdentityAndExitHealth(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			status := strings.Replace(tailStatusFixture, `"HostName":"router",`, tc.change, 1)
-			if tc.relation == "owner" {
-				status = strings.Replace(status, `"ID":"node1",`, `"ID":"node1","UserID":42,`, 1)
-			} else if tc.name == "shared" || tc.name == "expired" {
-				status = strings.Replace(status, `"ID":"node1",`, `"ID":"node1","UserID":7,`, 1)
-			} else if tc.name == "tagged" {
-				status = strings.Replace(status, `"ID":"node1",`, `"ID":"node1","UserID":42,`, 1)
-			} else if tc.name == "other" {
-				status = strings.Replace(status, `"ID":"node1",`, `"ID":"node1","UserID":43,`, 1)
-			} else {
-				status = strings.Replace(status, `"ID":"node1",`, `"ID":"node1","UserID":0,`, 1)
-			}
 			v := testTailView(t, status, tailPrefsFixture)
 			found := false
 			for _, p := range v.Peers {
@@ -118,6 +107,8 @@ func TestTailControlPeerIdentityAndExitHealth(t *testing.T) {
 		{"online", tailStatusFixture, strings.Replace(tailPrefsFixture, `"ExitNodeID":""`, `"ExitNodeID":"node1"`, 1), false},
 		{"offline", tailStatusFixture, strings.Replace(tailPrefsFixture, `"ExitNodeID":""`, `"ExitNodeID":"node3"`, 1), true},
 		{"expired", strings.Replace(tailStatusFixture, `"ID":"node3",`, `"ID":"node3","Expired":true,"Online":true,`, 1), strings.Replace(tailPrefsFixture, `"ExitNodeID":""`, `"ExitNodeID":"node3"`, 1), true},
+		{"ip-only-offline", tailStatusFixture, strings.Replace(tailPrefsFixture, "\"ExitNodeID\":\"\"", "\"ExitNodeIP\":\"100.64.1.4\"", 1), true},
+		{"ip-only-online", tailStatusFixture, strings.Replace(tailPrefsFixture, "\"ExitNodeID\":\"\"", "\"ExitNodeIP\":\"100.64.1.2\"", 1), false},
 		{"status-only", strings.Replace(tailStatusFixture, `"ID":"node1",`, `"ID":"node1","ExitNode":true,`, 1), tailPrefsFixture, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

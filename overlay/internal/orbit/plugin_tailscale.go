@@ -179,13 +179,9 @@ func readTailControl(run tailRunner) (tailControlView, error) {
 			}
 		}
 	}
-	selectedOnline := st.ExitNodeStatus != nil && st.ExitNodeStatus.Online
-	hasSelected := selectedID != "" || st.ExitNodeStatus != nil
-	for _, n := range st.Peer {
-		if n.ID == "" && n.ExitNode && v.ExitNode == n.host().IP {
-			hasSelected = true
-		}
-	}
+	selectedOnline := false
+	hasSelected := selectedID != "" || v.ExitNode != "" || st.ExitNodeStatus != nil
+	matched := false
 	for _, n := range st.Peer {
 		h := n.host()
 		peer := tailControlPeer{tailControlHost: h, Relation: peerRelation(nodeIdentity{ID: st.Self.ID, UserID: st.Self.UserID, Tags: st.Self.Tags}, nodeIdentity{ID: n.ID, UserID: n.UserID, Tags: n.Tags, ShareeNode: n.ShareeNode, Expired: n.Expired}), ExitNodeOption: n.ExitNodeOption, Active: n.Active, RxBytes: n.RxBytes, TxBytes: n.TxBytes}
@@ -202,23 +198,21 @@ func readTailControl(run tailRunner) (tailControlView, error) {
 			peer.Connection = "active"
 		}
 		v.Peers = append(v.Peers, peer)
-		if (selectedID != "" && selectedID == n.ID) || (selectedID == "" && v.ExitNode == "" && n.ExitNode) || (v.ExitNode != "" && v.ExitNode == h.IPv6) {
+		if selectedID != "" && selectedID == n.ID || selectedID == "" && (v.ExitNode != "" && (v.ExitNode == h.IP || v.ExitNode == h.IPv6) || v.ExitNode == "" && n.ExitNode) {
+			hasSelected, matched = true, true
 			v.ExitNode = h.IP
-			selectedOnline = n.Online && !n.Expired
+			selectedOnline = n.Online && n.ExitNodeOption && !n.Expired && (st.ExitNodeStatus == nil || st.ExitNodeStatus.Online)
 			if peer.Relation == "shared" {
-				v.Warning += " 当前出口为共享访客节点。请确认实际网络访问策略；Orbit 不会自动改线。"
+				v.Warning += " 当前出口为共享访客节点。请确认实际网络访问策略。"
 			}
 		}
 	}
+	v.ExitUnknown = hasSelected && (!matched || v.ExitNode == "")
 	v.ExitOffline = hasSelected && !selectedOnline
-	if v.ExitNode != "" || v.ExitUnknown || v.ExitOffline {
-		if v.ExitOffline {
-			v.Warning += " 已选择的出口节点离线或不接受转发。可取消出口或手动切换其他节点，本机不会自动改线。"
-		}
-	}
-	v.ExitUnknown = v.ExitNode == "" && (selectedID != "" || st.ExitNodeStatus != nil)
 	if v.ExitUnknown {
 		v.Warning += " 已设置的出口节点不在当前设备列表中，可取消出口后重新选择。"
+	} else if v.ExitOffline {
+		v.Warning += " 已选择的出口节点离线或不接受转发。可取消出口或手动切换其他节点，本机不会自动改线。"
 	}
 	if v.State == "Stopped" && !v.CanConnect {
 		v.Warning += " 请先在本机 Tailscale 客户端登录。"
