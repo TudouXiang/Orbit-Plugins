@@ -14,9 +14,9 @@ import (
 const tailStatusFixture = `{
  "BackendState":"Running","Version":"1.98","HaveNodeKey":true,
  "AuthURL":"sensitive-auth","User":{"42":{"LoginName":"sensitive-login"}},
- "Self":{"HostName":"laptop","DNSName":"laptop.example.ts.net.","Online":true,"OS":"windows","TailscaleIPs":["fd7a:115c:a1e0::1","100.64.1.1"]},
+ "Self":{"ID":"self","UserID":42,"HostName":"laptop","DNSName":"laptop.example.ts.net.","Online":true,"OS":"windows","TailscaleIPs":["fd7a:115c:a1e0::1","100.64.1.1"]},
  "Peer":{
-   "sensitive-public-key":{"ID":"node1","HostName":"router","OS":"linux","Online":true,"Active":true,"CurAddr":"sensitive-endpoint","Relay":"nyc","TailscaleIPs":["100.64.1.2"],"ExitNodeOption":true,"RxBytes":12,"TxBytes":34},
+   "sensitive-public-key":{"ID":"node1","UserID":42,"HostName":"router","OS":"linux","Online":true,"Active":true,"CurAddr":"sensitive-endpoint","Relay":"nyc","TailscaleIPs":["100.64.1.2"],"ExitNodeOption":true,"RxBytes":12,"TxBytes":34},
    "other":{"ID":"node2","HostName":"desktop","Online":true,"Active":true,"Relay":"sea","TailscaleIPs":["100.64.1.3"]},
    "away":{"ID":"node3","HostName":"away","Online":false,"TailscaleIPs":["100.64.1.4"],"ExitNodeOption":true}
  }
