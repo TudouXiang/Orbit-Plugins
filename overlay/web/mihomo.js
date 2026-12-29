@@ -97,8 +97,21 @@ const mihomoDesk = (() => {
     const t = $m(q)
     if (t && t.textContent !== String(value)) t.textContent = value
   }
-  function hide() {
+  const saving = () => !!state?.lowBandwidth
+  const windowKey = () => new URLSearchParams({
+    source, query: (queries.connections || '').trim(), order: connectionOrder, limit: maxRows,
+  }).toString()
+  function cancelPoll() {
     clearTimeout(timer)
+    polling?.abort()
+    polling = null
+  }
+  function bandwidthChanged() {
+    cancelPoll()
+    if (!paused && !document.hidden) poll()
+  }
+  function hide() {
+    cancelPoll()
     session?.abort()
     delayRun?.abort()
     if (root) {
@@ -126,13 +139,13 @@ const mihomoDesk = (() => {
     filter = ''
     groupName = ''
     target = 'github'
-    paused = polling = writing = false
+    paused = writing = false
+    polling = null
     failed = sequence = lastConfig = groupsAt = 0
     document.addEventListener(
       'visibilitychange',
       () => {
-        clearTimeout(timer)
-        if (!document.hidden) poll()
+        bandwidthChanged()
       },
       { signal: session.signal },
     )
@@ -238,7 +251,7 @@ const mihomoDesk = (() => {
     const dt = (data.at - before?.at) / 1000
     if (
       dt > 0.4 &&
-      dt < 12 &&
+      dt < (saving() ? 25 : 12) &&
       data.downloadTotal >= before.downloadTotal &&
       data.uploadTotal >= before.uploadTotal
     ) {
@@ -262,7 +275,7 @@ const mihomoDesk = (() => {
       }
     } else if (
       !before ||
-      dt >= 12 ||
+      dt >= (saving() ? 25 : 12) ||
       data.downloadTotal < before.downloadTotal ||
       data.uploadTotal < before.uploadTotal
     ) {
@@ -278,21 +291,23 @@ const mihomoDesk = (() => {
   }
   async function poll() {
     if (!root || !$m('#mh-view') || polling || document.hidden || paused) return
-    const active = session,
-      detail = tab === 'connections'
-    polling = true
+    const detail = tab === 'connections'
+    const controller = new AbortController()
+    polling = controller
     clearTimeout(timer)
     try {
-      const data = await request(detail ? 'connections' : 'totals')
-      if (active !== session) return
+      const data = detail && saving()
+        ? await api('mihomo/connections?' + windowKey(), null, controller.signal)
+        : await request(detail ? 'connections' : 'totals', null, false, controller.signal)
+      if (polling !== controller) return
       draw(data)
       if (detail && tab === 'connections') paintConnections()
       failed = 0
       $m('#mh-dot').dataset.online = 'yes'
       change('#mh-pause', paused ? '已暂停' : '实时更新')
-      if (!writing && !dirty() && Date.now() - lastConfig > 20000) readConfig()
+      if (!writing && !dirty() && Date.now() - lastConfig > (saving() ? 60000 : 20000)) readConfig()
     } catch (e) {
-      if (active !== session) return
+      if (polling !== controller) return
       failed++
       $m('#mh-dot').dataset.online = 'no'
       change('#mh-pause', '重试中')
@@ -303,12 +318,12 @@ const mihomoDesk = (() => {
         change('.mh-caption', '连接中断 · 正在重试')
       }
     } finally {
-      if (active === session) {
-        polling = false
+      if (polling === controller) {
+        polling = null
         if (!paused && !document.hidden)
           timer = setTimeout(
             poll,
-            !detail && tab === 'connections' ? 0 : Math.min(2000 * 2 ** failed, 30000),
+            Math.min((saving() ? 10000 : 2000) * 2 ** failed, saving() ? 60000 : 30000),
           )
       }
     }
@@ -364,10 +379,11 @@ const mihomoDesk = (() => {
   function goTab(next) {
     if (next === tab) return
     if (delayRun) delayRun.abort()
+    const changingList = next === 'connections' || tab === 'connections'
     tab = next
     filter = ''
     maxRows = 50
-    if (next === 'connections') poll()
+    if (changingList) bandwidthChanged()
     openPane()
   }
   const view = () => $m('#mh-view')
@@ -628,14 +644,16 @@ const mihomoDesk = (() => {
   function paintConnections() {
     const box = $m('#mh-connections')
     if (!box || tab !== 'connections') return
+    const paged = Number.isInteger(live?.matched)
     const all = live?.connections || [],
-      rows = all.filter((v) =>
+      rows = paged ? all : all.filter((v) =>
         matches(v.host, v.process, v.network, v.port, v.rule, ...(v.chains || [])),
       )
-    if (connectionOrder !== 'start') rows.sort((a, b) => b[connectionOrder] - a[connectionOrder])
+    if (!paged && connectionOrder !== 'start') rows.sort((a, b) => b[connectionOrder] - a[connectionOrder])
     change(
       '#mh-connection-note',
-      (live?.count > all.length ? '最近 ' + all.length + ' 条 · ' : '') + rows.length + ' 条连接',
+      (live?.count > (live.retained ?? all.length) ? '最近 ' + (live.retained ?? all.length) + ' 条 · ' : '') +
+        (paged ? live.matched : rows.length) + ' 条连接',
     )
     const html =
       rows
@@ -647,7 +665,7 @@ const mihomoDesk = (() => {
     <div class="mh-transfer"><span>↓ ${bytes(v.download)}</span><small>↑ ${bytes(v.upload)}</small></div>
     <button class="mh-icon" type="button" data-mh="close" data-id="${esc(v.id)}" aria-label="断开 ${esc(v.host)}" title="断开此连接" ${meta.readOnly ? 'disabled' : ''}>${icon('close', 16)}</button></div>`,
         )
-        .join('') + more(rows.length) || hint(all.length ? '没有匹配的连接。' : '暂无活跃连接。')
+        .join('') + more(paged ? live.matched : rows.length) || hint(live?.count ? '没有匹配的连接。' : '暂无活跃连接。')
     if (box.previous !== html) {
       const focus = box.contains(document.activeElement) ? document.activeElement.dataset.id : null
       box.innerHTML = html
@@ -667,7 +685,7 @@ const mihomoDesk = (() => {
         await request('close', { id, confirm: true })
         if (live?.connections) live.connections = live.connections.filter((v) => v.id !== id)
         paintConnections()
-        poll()
+        bandwidthChanged()
         return '已请求断开连接'
       },
       true,
@@ -960,10 +978,15 @@ const mihomoDesk = (() => {
       if (active === session) writing = false
     }
   }
+  function updateConnections(delay = 0) {
+    if (!saving() && live?.matched === undefined) return paintConnections()
+    cancelPoll()
+    if (!paused && !document.hidden) timer = setTimeout(poll, delay)
+  }
   function filterRows() {
     if (tab === 'groups') paintNodes()
     if (tab === 'rules') paintRuleRows()
-    if (tab === 'connections') paintConnections()
+    if (tab === 'connections') updateConnections(250)
   }
   function onInput(e) {
     const input = e.target
@@ -986,7 +1009,7 @@ const mihomoDesk = (() => {
     }
     if (input.id === 'mh-connection-order') {
       connectionOrder = input.value
-      paintConnections()
+      updateConnections()
     }
     if (input.id === 'mh-filter') {
       filter = input.value
@@ -1016,7 +1039,7 @@ const mihomoDesk = (() => {
         return refresh()
       case 'pause':
         paused = !paused
-        clearTimeout(timer)
+        cancelPoll()
         b.classList.toggle('paused', paused)
         change('#mh-pause', paused ? '已暂停' : '实时更新')
         if (!paused) poll()
@@ -1036,6 +1059,10 @@ const mihomoDesk = (() => {
       case 'select':
         return select(name)
       case 'more':
+        if (tab === 'connections') {
+          maxRows = Math.min(maxRows + 50, 500)
+          return updateConnections()
+        }
         maxRows += 50
         return filterRows()
       case 'close':
@@ -1073,5 +1100,5 @@ const mihomoDesk = (() => {
         return submit({ ...draft })
     }
   }
-  return { show, hide, refresh }
+  return { show, hide, refresh, bandwidthChanged }
 })()

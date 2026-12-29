@@ -6,8 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"orbit/web"
 )
 
 // Data is scoped to a single saved controller. A reconnect drops the whole
@@ -15,6 +21,67 @@ import (
 type mihomoCache struct {
 	source                                                         string
 	totals, connections, groups, config, rules, version, providers snapshotCache
+}
+
+func parseMihomoConnectionQuery(raw string) (mihomoConnectionQuery, bool, error) {
+	values, err := url.ParseQuery(raw)
+	if err != nil {
+		return mihomoConnectionQuery{}, false, errors.New("连接筛选参数无效")
+	}
+	paged := false
+	for _, key := range []string{"query", "order", "limit", "offset"} {
+		if _, ok := values[key]; ok {
+			paged = true
+			if len(values[key]) != 1 {
+				return mihomoConnectionQuery{}, false, errors.New("连接筛选参数不能重复")
+			}
+		}
+	}
+	if !paged {
+		return mihomoConnectionQuery{}, false, nil
+	}
+	q := mihomoConnectionQuery{Order: "start", Limit: 50}
+	if values.Has("query") {
+		q.Search = strings.TrimSpace(values.Get("query"))
+		if utf8.RuneCountInString(q.Search) > 256 || !utf8.ValidString(q.Search) || strings.IndexFunc(q.Search, unicode.IsControl) >= 0 {
+			return mihomoConnectionQuery{}, false, errors.New("连接搜索最多 256 个字符")
+		}
+	}
+	if values.Has("order") {
+		q.Order = values.Get("order")
+		if q.Order != "start" && q.Order != "download" && q.Order != "upload" {
+			return mihomoConnectionQuery{}, false, errors.New("请选择支持的连接排序")
+		}
+	}
+	number := func(name string, low, high int) (int, error) {
+		if !values.Has(name) {
+			if name == "offset" {
+				return 0, nil
+			}
+			return q.Limit, nil
+		}
+		text := values.Get(name)
+		if text == "" || len(text) > 7 {
+			return 0, errors.New("连接分页参数无效")
+		}
+		for _, ch := range text {
+			if ch < '0' || ch > '9' {
+				return 0, errors.New("连接分页参数无效")
+			}
+		}
+		n, err := strconv.Atoi(text)
+		if err != nil || n < low || n > high {
+			return 0, errors.New("连接分页参数超出范围")
+		}
+		return n, nil
+	}
+	if q.Limit, err = number("limit", 1, mihomoConnectionLimit); err != nil {
+		return mihomoConnectionQuery{}, false, err
+	}
+	if q.Offset, err = number("offset", 0, mihomoConnectionLimit); err != nil {
+		return mihomoConnectionQuery{}, false, err
+	}
+	return q, true, nil
 }
 
 func (n *networkCenter) mihomoSource() (netData, *mihomoCache) {
@@ -96,7 +163,50 @@ func (s *Server) mihomoAPI(w http.ResponseWriter, r *http.Request) {
 		case "/totals":
 			serve(&cache.totals, time.Second, func(ctx context.Context) (any, error) { return c.mihomoTotals(ctx) })
 		case "/connections":
-			serve(&cache.connections, time.Second, func(ctx context.Context) (any, error) { return c.mihomoOverview(ctx) })
+			query, paged, err := parseMihomoConnectionQuery(r.URL.RawQuery)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			if !paged {
+				serve(&cache.connections, time.Second, func(ctx context.Context) (any, error) { return c.mihomoOverview(ctx) })
+				break
+			}
+			// Reuse the shared one-second overview. Each tab gets only its own
+			// sorted/filtered window, and close invalidation clears this sample.
+			sample, err := cache.connections.get(r.Context(), r.URL.Query().Get("fresh") == "1", time.Second, func() ([]byte, error) {
+				ctx, cancel := context.WithTimeout(context.Background(), 14*time.Second)
+				defer cancel()
+				view, err := c.mihomoOverview(ctx)
+				if err != nil {
+					return nil, err
+				}
+				return json.Marshal(view)
+			})
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusServiceUnavailable)
+				return
+			}
+			var overview mihomoOverview
+			if err := json.Unmarshal(sample.raw, &overview); err != nil {
+				http.Error(w, "无法读取连接快照", http.StatusServiceUnavailable)
+				return
+			}
+			raw, err := json.Marshal(projectMihomoConnections(overview, query))
+			if err != nil {
+				http.Error(w, "无法生成连接列表", http.StatusServiceUnavailable)
+				return
+			}
+			body := raw
+			if len(body) >= 2048 && web.AcceptsGzip(r.Header.Get("Accept-Encoding")) {
+				body = newSnapshot(raw).gzip()
+				w.Header().Set("Content-Encoding", "gzip")
+			}
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Vary", "Accept-Encoding")
+			w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+			_, _ = w.Write(body)
 		case "/groups":
 			serve(&cache.groups, 5*time.Second, func(ctx context.Context) (any, error) {
 				view, err := c.mihomoGroups(ctx)

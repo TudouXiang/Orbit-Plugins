@@ -2,6 +2,7 @@ package orbit
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,6 +30,24 @@ type mihomoOverview struct {
 	Memory        uint64             `json:"memory"`
 	Count         int                `json:"count"`
 	Connections   []mihomoConnection `json:"connections,omitzero"`
+}
+
+type mihomoConnectionQuery struct {
+	Search string
+	Order  string
+	Limit  int
+	Offset int
+}
+
+// A new client asks the controller-side Orbit process for one sorted and
+// filtered window. The legacy response above remains unchanged for older tabs.
+type mihomoConnectionPage struct {
+	mihomoOverview
+	Matched  int  `json:"matched"`
+	Retained int  `json:"retained"`
+	Limit    int  `json:"limit"`
+	Offset   int  `json:"offset"`
+	HasMore  bool `json:"hasMore"`
 }
 
 type mihomoConnection struct {
@@ -69,6 +88,49 @@ func (c netController) readMihomoTraffic(ctx context.Context, details bool) (mih
 		At: time.Now().UnixMilli(), DownloadTotal: *src.DownloadTotal, UploadTotal: *src.UploadTotal,
 		Memory: src.Memory, Count: src.Connections.count, Connections: src.Connections.rows,
 	}, nil
+}
+
+func mihomoSearchTerms(row mihomoConnection) string {
+	// Append to a fresh slice. Appending directly to row.Chains would share
+	// its backing array when it has capacity and could mutate cached rows.
+	parts := make([]string, 0, len(row.Chains)+5)
+	parts = append(parts, row.Host, row.Process, row.Network, strconv.Itoa(row.Port), row.Rule)
+	parts = append(parts, row.Chains...)
+	return strings.ToLower(strings.Join(parts, " "))
+}
+
+func projectMihomoConnections(overview mihomoOverview, query mihomoConnectionQuery) mihomoConnectionPage {
+	retained := len(overview.Connections)
+	matched := overview.Connections
+	if query.Search != "" {
+		term := strings.ToLower(query.Search)
+		matched = make([]mihomoConnection, 0, retained)
+		for _, row := range overview.Connections {
+			if strings.Contains(mihomoSearchTerms(row), term) {
+				matched = append(matched, row)
+			}
+		}
+	} else if query.Order != "start" {
+		matched = slices.Clone(matched)
+	}
+	// latest() already sorts snapshots newest first. A stable secondary sort
+	// keeps that order for ties and leaves the cached slice untouched.
+	switch query.Order {
+	case "download":
+		slices.SortStableFunc(matched, func(a, b mihomoConnection) int { return cmp.Compare(b.Download, a.Download) })
+	case "upload":
+		slices.SortStableFunc(matched, func(a, b mihomoConnection) int { return cmp.Compare(b.Upload, a.Upload) })
+	}
+	if matched == nil {
+		matched = []mihomoConnection{}
+	}
+	start := min(query.Offset, len(matched))
+	end := min(start+query.Limit, len(matched))
+	overview.Connections = matched[start:end]
+	return mihomoConnectionPage{
+		mihomoOverview: overview, Matched: len(matched), Retained: retained,
+		Limit: query.Limit, Offset: query.Offset, HasMore: end < len(matched),
+	}
 }
 
 // The snapshots are already validated by encoding/json. A graph tick only
